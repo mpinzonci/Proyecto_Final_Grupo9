@@ -65,13 +65,8 @@ Usa el código con precaución.
 
 Requisitos y Cómo Ejecutarlo
 
-• Lenguaje: Python 3.10+
-• Dependencias: Ninguna librería externa requerida (usa funciones nativas de Python).
+• Lenguaje: Python 
 
-Pasos
-
-1. Clona este repositorio:bash
-git clone https://github.com/tu-usuario/nombre-del-repositorio.git
 Usa el código con precaución.
 2. Abre el archivo .ipynb en Google Colab, Jupyter Notebook o VS Code.
 3. Ejecuta las celdas en orden secuencial de arriba hacia abajo (Entorno de ejecución > Ejecutar todas) e ingresa los valores solicitados por consola.
