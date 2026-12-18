@@ -14,12 +14,55 @@ El programa trabaja estrictamente en unidades del Sistema Internacional (SI) con
 
 | Módulo | Concepto | Ecuación |
 | :--- | :--- | :--- |
-| **Química** | Masa molar promedio | *M*<sub>mezcla</sub> = ∑<sub>*i*=1</sub><sup>*k*</sup> *y*<sub>*i*</sub> · *M*<sub>*i*</sub> &nbsp;&nbsp; con &nbsp;&nbsp; ∑ *y*<sub>*i*</sub> = 1 |
-| **Química** | Moles totales | *n* = *m*<sub>total</sub> / *M*<sub>mezcla</sub> |
+| **Química** | Moles de cada gas | *n*<sub>*i*</sub> = *m*<sub>*i*</sub> / *M*<sub>*i*</sub> |
+| **Química** | Moles totales y fracciones | *n*<sub>total</sub> = *n*<sub>1</sub> + *n*<sub>2</sub> &nbsp;&nbsp;;&nbsp;&nbsp; *x*<sub>*i*</sub> = *n*<sub>*i*</sub> / *n*<sub>total</sub>|
+| **Mecánica I** | Geometría del cilindro | *A* = &pi;*r*<sup>2</sup> &nbsp;&nbsp;;&nbsp;&nbsp; *V* = *A* &middot; *L*|
 | **Mecánica I** | Carrera del pistón | *L* = (*V*<sub>inicial</sub> − *V*<sub>final</sub>) / *A* |
 | **Mecánica I** | Presión y Fuerza por paso | *P* = (*nRT*) / *V* &nbsp;&nbsp;;&nbsp;&nbsp; *F* = *P* · *A* |
 | **Mecánica I** | Trabajo acumulado | *W* = ∑ *P* · Δ*V* |
 | **Mecánica II** | Energía y Potencia del motor | *E*<sub>motor</sub> = *W* / η &nbsp;&nbsp;;&nbsp;&nbsp; *P*<sub>motor</sub> = *E*<sub>motor</sub> / *t* |
+
+**Relación entre las ecuaciones y el código:**
+
+Cada una de las ecuaciones cumple un papel dentro del código. 
+1. En el primer paso de la simulación: A partir de las masas totales y las masas molares se obtienen los moles totales (*n*) de los gases, estos son una constante durante la totalidad de la simulación. Por otro lado, las fórmulas de la geometría del cilindro se usan para calcular el área transversal (*A*) y el volumen (*V*).
+2. Pasos de la compresión: En cada iteración del ciclo `while`, el pistón avanza una distancia, reduciendo la longitud *L* y el volumen *V*. Ese nuevo volumen entra en la ley de gases ideales (*P = nRT/V*) para calcular la nueva presión instantánea.
+3. Esfuerzo y trabajo: Con la presión y el área se calcula la fuerza sobre el pistón (*F* = *P* &middot; *A*) y el trabajo mecánico realizado en ese tramo (&Delta;*W* = *P* &middot; &Delta;*V*), que se acumula paso a paso.
+4. Especificaciones del motor: El trabajo mecánico se divide entre la eficiencia (*&eta;*) para hallar la energía real del motor y la potencia promedio requerida.
+5. Control de seguridad: Adicionalmente, luego de cada paso se compara la presión *P* y la fuerza *F* contra los umbrales permitidos(que se establecieron previamente). En caso de que alguno de estos dos factores sea mayor al límite, la simulación se detiene por seguridad.
+
+El siguiente diagrama de flujo ejemplifica como es el orden del código/simulación: 
+```mermaid
+flowchart TD
+    A(["<b>Datos de entrada</b><br/>masas, <i>M</i>, <i>r</i>, <i>L</i>, <i>T</i>, η, límites"]) --> B["<b>Química</b><br/>calcular_moles_mezcla → <i>n</i>, <i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>"]
+    A --> C["<b>Geometría</b><br/>calcular_geometria_cilindro → <i>A</i>, <i>V</i>"]
+    
+    B --> D{"<b>Ciclo while</b><br/>¿paso &lt; max y <i>L</i> > <i>L</i><sub>final</sub>?"}
+    C --> D
+    
+    D -- "Sí" --> E["<b>Avance Δ<i>x</i></b><br/>Nueva longitud y volumen <i>V</i>"]
+    E --> F["<b>Gas Ideal</b><br/>calcular_presion → <i>P</i> = <i>nRT</i> / <i>V</i>"]
+    F --> G["<b>Pistón</b><br/>calcular_trabajo_paso → <i>F</i> = <i>P</i>·<i>A</i>, <i>W</i> = <i>P</i>·Δ<i>V</i>"]
+    G --> H["<b>Motor</b><br/>calcular_motor → <i>E</i> = <i>W</i> / η, Pot = <i>E</i> / <i>t</i>"]
+    
+    H --> I{"<b>evaluar_alerta</b><br/>¿<i>P</i> o <i>F</i> > límite?"}
+    I -- "Alerta" --> J["<b>Parada de seguridad</b><br/>break"]
+    I -- "OK" --> D
+    
+    D -- "No" --> K(["<b>Fin del proceso</b><br/>Tabla, Resumen y Comparación"])
+    J --> K
+
+    classDef inicioFin fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#0d47a1
+    classDef proceso fill:#f8f9fa,stroke:#6c757d,stroke-width:1.5px,color:#212529
+    classDef decision fill:#fff8e1,stroke:#f57f17,stroke-width:2px,color:#e65100
+    classDef alerta fill:#ffebee,stroke:#c62828,stroke-width:2px,color:#b71c1c
+
+    class A,K inicioFin
+    class B,C,E,F,G,H proceso
+    class D,I decision
+    class J alerta
+```
+
 
 ## Explicación del Código
 
