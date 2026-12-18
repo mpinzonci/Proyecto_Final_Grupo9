@@ -34,23 +34,22 @@ Cada una de las ecuaciones cumple un papel dentro del código.
 El siguiente diagrama de flujo ejemplifica como es el orden del código/simulación: 
 ```mermaid
 flowchart TD
-    A(["<b>Datos de entrada</b><br/>masas, <i>M</i>, <i>r</i>, <i>L</i>, <i>T</i>, η, límites"]) --> B["<b>Química</b><br/>calcular_moles_mezcla → <i>n</i>, <i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>"]
+    A(["<b>Datos de entrada</b><br/>masas, <i>M</i>, <i>r</i>, <i>L</i>, <i>T</i>, η"]) --> B["<b>Química</b><br/>calcular_moles_mezcla → <i>n</i>"]
     A --> C["<b>Geometría</b><br/>calcular_geometria_cilindro → <i>A</i>, <i>V</i>"]
     
-    B --> D{"<b>Ciclo while</b><br/>¿paso &lt; max y <i>L</i> > <i>L</i><sub>final</sub>?"}
+    B --> D{"<b>Ciclo while</b><br/>¿paso &lt; max y <i>L</i> &gt; <i>L</i><sub>final</sub>?"}
     C --> D
     
-    D -- "Sí" --> E["<b>Avance Δ<i>x</i></b><br/>Nueva longitud y volumen <i>V</i>"]
+    D -- "Sí" --> E["<b>Avance Δ<i>x</i></b><br/>Nuevo <i>V</i>"]
     E --> F["<b>Gas Ideal</b><br/>calcular_presion → <i>P</i> = <i>nRT</i> / <i>V</i>"]
     F --> G["<b>Pistón</b><br/>calcular_trabajo_paso → <i>F</i> = <i>P</i>·<i>A</i>, <i>W</i> = <i>P</i>·Δ<i>V</i>"]
     G --> H["<b>Motor</b><br/>calcular_motor → <i>E</i> = <i>W</i> / η, Pot = <i>E</i> / <i>t</i>"]
     
-    H --> I{"<b>evaluar_alerta</b><br/>¿<i>P</i> o <i>F</i> > límite?"}
-    I -- "Alerta" --> J["<b>Parada de seguridad</b><br/>break"]
+    H --> I{"<b>evaluar_alerta</b><br/>¿<i>P</i> o <i>F</i> &gt; límite?"}
+    I -- "Alerta" --> J["<b>Parada de seguridad</b>"]
+    J --> K(["<b>Fin</b><br/>Tabla, Resumen y Comparación"])
     I -- "OK" --> D
-    
-    D -- "No" --> K(["<b>Fin del proceso</b><br/>Tabla, Resumen y Comparación"])
-    J --> K
+    D -- "No: límite de pasos o L_final" --> K
 
     classDef inicioFin fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#0d47a1
     classDef proceso fill:#f8f9fa,stroke:#6c757d,stroke-width:1.5px,color:#212529
@@ -62,6 +61,7 @@ flowchart TD
     class D,I decision
     class J alerta
 ```
+
 
 
 ## Explicación del Código
@@ -92,6 +92,26 @@ En las tres celdas posteriores se estructuraron las salidas y reportes del progr
 * **`comparar_escenarios(escenarios)`:** Verifica que existan al menos dos simulaciones guardadas (`len(escenarios) < 2`) y extrae los dos últimos registros (`escenarios[-2]` y `escenarios[-1]`) para desplegar una tabla comparativa lado a lado.
 
 Finalmente, las últimas celdas integran la interfaz de usuario: `definir_sistema()` solicita todos los parámetros físicos al usuario apoyándose en `validacion_entradas()` y los empaqueta en un diccionario. `menu_principal()` mantiene un bucle interactivo `while True` con 7 opciones para configurar, simular, consultar tablas, revisar alertas o comparar escenarios, y, la última celda ejecuta `menu_principal()` para iniciar el programa.
+
+El rol de cada función y como cada función se conecta con las demás(en orden) se resume en la siguiente tabla: 
+
+
+| Categoría | Función | Qué hace | Se conecta con |
+| :--- | :--- | :--- | :--- |
+| **Física y Química** | `calcular_geometria_cilindro` | Calcula área transversal y volumen. | Llamada por `definir_sistema` y `simular_sistema`. |
+| **Física y Química** | `calcular_carrera` | Calcula el desplazamiento total (*L*<sub>*i*</sub> - *L*<sub>*f*</sub>). | Llamada por `definir_sistema`. |
+| **Física y Química** | `calcular_moles_mezcla` | Calcula *n* total y fracciones molares. | Llamada por `definir_sistema`. |
+| **Física y Química** | `calcular_presion` | Aplica *P = nRT / V*. | Llamada por `simular_sistema`. |
+| **Física y Química** | `calcular_trabajo_paso` | Calcula *F*, &Delta;*V* y *W* del paso. | Llamada por `simular_sistema`. |
+| **Física y Química** | `calcular_motor` | Calcula energía y potencia con eficiencia. | Llamada por `simular_sistema`. |
+| **Control y Validación** | `validacion_entradas` | Valida que el texto sea número y esté en rango. | Llamada por `definir_sistema` y `menu_principal`. |
+| **Control y Validación** | `evaluar_alerta` | Evalúa límites de presión y fuerza (`if/elif/else`). | Llamada por `simular_sistema`. |
+| **Simulación** | `simular_sistema` | Ejecuta el ciclo `while` y guarda el `historial`. | Orquesta las funciones de cálculo y `evaluar_alerta`. |
+| **Interfaz y Reportes** | `definir_sistema` | Pide parámetros y arma el diccionario inicial. | Usa `validacion_entradas` y entrega datos a `simular_sistema`. |
+| **Interfaz y Reportes** | `mostrar_tabla` / `mostrar_resumen` | Imprimen tabla cada *N* pasos y estadísticos (`for`). | Reciben el resultado de `simular_sistema`. |
+| **Interfaz y Reportes** | `comparar_escenarios` | Compara dos simulaciones guardadas. | Llamada por `menu_principal`. |
+| **Interfaz y Reportes** | `menu_principal` | Ciclo principal interactivo de 7 opciones. | Conecta todo el flujo del usuario. |
+
 
 ### Ejemplo de Ejecución y Validación de Errores
 
@@ -136,5 +156,5 @@ Usa el código con precaución.
 ## Declaración de Uso de Inteligencia Artificial
 
 En cumplimiento con las buenas prácticas académicas y de transparencia de la Universidad Nacional de Colombia:
-- Documentación: Se utilizó inteligencia artificial como herramienta de apoyo para estructurar y redactar este archivo README.md.
+- Documentación: Se utilizó inteligencia artificial como herramienta de apoyo para estructurar y redactar este archivo README.md, incluyendo el diagrama de flujo en Mermaid.
 - Desarrollo y depuración: Se empleó IA de manera puntual durante la programación para recibir explicaciones conceptuales sobre el funcionamiento de las estructuras de control (while y for) y para identificar y corregir errores específicos en el código.
